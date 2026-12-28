@@ -4,7 +4,7 @@ Four subjects. Forty Canvas pages. Slides buried in modules called "Resources (N
 
 You didn't enrol to be a professional link-clicker. This repo does the admin so you can do the actual learning:
 
-1. **Hoover up** every slide, tutorial and reading into tidy subject/week folders (one command, re-run weekly).
+1. **Hoover up** every slide, tutorial and reading into tidy subject/week folders (one command, re-run weekly). No logging in, no waiting for the Okta Verify push every time: you authenticate once to create a token and the script uses that from then on.
 2. **Hand the folder to Claude** and get each week boiled down into a two-page, plain-English cheat sheet, five quiz questions, and an exam-prep pack at the end.
 3. **Handwrite the notes anyway.** That's the bit that actually makes it stick. The tool just removes the boring part.
 
@@ -36,6 +36,7 @@ cp .env.example .env
 ```
 
 1. In Canvas: **Account → Settings → New Access Token**. Copy the token into `.env` as `CANVAS_API_TOKEN=...`. `.env` is git-ignored. Never share or commit it.
+   You only do the login and 2FA step once, to create the token. After that the script talks to Canvas directly, so there's no Okta Verify prompt on each run. (Treat the token like a password. If it leaks, delete it in the same Canvas settings page. Some universities restrict tokens, so check yours allows them.)
 2. Open `canvas_downloader.py` and edit the settings near the top:
 
 | Setting | What to put |
