@@ -65,6 +65,11 @@ Suggested weekly routine:
 
 Lecture recordings are transcribed to `.txt` (when `TRANSCRIBE_VIDEOS = True`), so Claude can read them too.
 
+
+## Study assistant for Claude Cowork
+
+Want Claude to write your weekly notes and exam prep from these files? See [STUDY_ASSISTANT.md](STUDY_ASSISTANT.md): a ready-to-paste set of project instructions, plus a three-line guide to the weekly workflow.
+
 ## Notes
 
 - Uses the official Canvas REST API with your own token; it only accesses what your account can already see.
