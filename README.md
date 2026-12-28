@@ -2,11 +2,12 @@
 
 Four subjects. Forty Canvas pages. Slides buried in modules called "Resources (NEW) v2". A tutorial sheet that's only linked from a page that's only linked from a *different* page.
 
-You didn't enrol to be a professional link-clicker. This repo does the admin so you can do the actual learning:
+You didn't enrol to be a professional link-clicker. This repo automates the whole boring bit, hands off:
 
-1. **Hoover up** every slide, tutorial and reading into tidy subject/week folders (one command, re-run weekly). No logging in, no waiting for the Okta Verify push every time: you authenticate once to create a token and the script uses that from then on.
-2. **Hand the folder to Claude** and get each week boiled down into a two-page, plain-English cheat sheet, five quiz questions, and an exam-prep pack at the end.
-3. **Handwrite the notes anyway.** That's the bit that actually makes it stick. The tool just removes the boring part.
+1. **Link once.** Point a Claude Cowork project at your subject folder. Done forever.
+2. **Run one command** (or schedule it). The script pulls every slide, tutorial, reading and lecture recording from Canvas straight into that folder, organised by week. No logging in, no waiting for the Okta Verify push every time: you authenticate once to create a token and the script uses that from then on.
+3. **Ask for "Week 5 notes".** Cowork already sees the new files, so there's nothing to upload or hand over. It writes a two-page, plain-English cheat sheet with five quiz questions. Say "exam prep" before the exam.
+4. **Handwrite the notes anyway.** That's the bit that actually makes it stick. The tool just removes the boring part.
 
 Same degree, far less clicking.
 
@@ -53,8 +54,10 @@ python3 canvas_downloader.py
 ```
 Re-run it each week. Files you already have are skipped, so it only fetches what's new.
 
+**Want it fully hands-off?** Schedule the command to run weekly (for example with `cron` or launchd on a Mac) and your folders update themselves. Test it by hand first, and keep your Mac awake and online at the scheduled time.
+
 ### 2. Set up Claude (once per subject)
-1. In the Claude desktop app, create a **new project** for the subject and give it access to that subject's folder.
+1. In the Claude desktop app, create a **new project** for the subject and link it to that subject's folder. You only do this once: the downloader writes new files into the same folder, so Claude sees them automatically.
 2. Open the project's instructions box (**Set project instructions**) and paste in [PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md).
 3. Replace `[UNIT CODE]`, `[UNIT NAME]` and `[YOUR UNIVERSITY]` in the first line.
 
