@@ -1,6 +1,14 @@
-# Canvas Downloader + Claude study assistant
+# Beat the Canvas grind
 
-Download every unit's slides, tutorials and readings from Canvas into tidy folders, then let Claude turn each week into short handwritten-sized notes, quizzes and exam prep.
+Four subjects. Forty Canvas pages. Slides buried in modules called "Resources (NEW) v2". A tutorial sheet that's only linked from a page that's only linked from a *different* page.
+
+You didn't enrol to be a professional link-clicker. This repo does the admin so you can do the actual learning:
+
+1. **Hoover up** every slide, tutorial and reading into tidy subject/week folders (one command, re-run weekly).
+2. **Hand the folder to Claude** and get each week boiled down into a two-page, plain-English cheat sheet, five quiz questions, and an exam-prep pack at the end.
+3. **Handwrite the notes anyway.** That's the bit that actually makes it stick. The tool just removes the boring part.
+
+Same degree, far less clicking.
 
 **The idea:** one folder per subject → one Claude project per subject → one chat per week.
 
@@ -60,7 +68,7 @@ Menu names can change as the app updates. If yours differ, the goal is the same:
 
 The first chat in a new project also builds `_notes/semester-overview.md`, a table of every due date, quiz and weighting. Check it against the official unit outline.
 
-## Why this structure works
+## Why this beats clicking around Canvas
 - **Project = the whole unit.** Instructions and files stay put, so you never re-explain the unit or your note style.
 - **Chat = one week.** Context stays focused, and old weeks don't clutter new ones.
 - **Notes live in files** (`_notes/*.md`), not in chats, so `exam prep` can read all of them at once.
@@ -78,8 +86,8 @@ Edit the instructions in your project: note length, learning style ("explain wit
 | Files land in a strange place | Check `UNIVERSITY_ROOT`. |
 | `pip3` says "externally managed" | Use a virtual environment: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`, then run `.venv/bin/python canvas_downloader.py`. |
 
-## Responsible use
+## The fine print (keep the joke, skip the trouble)
 - It uses the official Canvas API with **your own token** and only reaches what your account can already see.
-- Check your university's acceptable-use policy for automated tools and its **generative AI policy**. Use the notes to study. Don't submit AI-written text as your own work.
+- Check your university's acceptable-use policy for automated tools and its **generative AI policy**. This is for **studying**, not for handing in. Submitting AI-written work as your own is the one way this goes badly. Don't.
 - Claude can misread slides or dates. Verify anything that matters (deadlines, weightings, marking criteria).
 - Not affiliated with Instructure or any university.
