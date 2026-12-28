@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Canvas File Downloader - canvas.sydney.edu.au
+Canvas File Downloader
 Scans modules (pages, files), assignments tab, and external PDF links.
 """
 
@@ -33,14 +33,18 @@ if not API_TOKEN:
         "✗ CANVAS_API_TOKEN not set. Create a .env file next to this script "
         "with:\n    CANVAS_API_TOKEN=your_token_here"
     )
-BASE_URL = "https://canvas.sydney.edu.au/api/v1"
 
-# Root of the University folder. The current-year term folder is kept FLAT here
-# (no year wrapper) since it's the active semester you're working in day to day.
-# Past years get nested (YYYY/YYYY Sem N) by canvas_archive_downloader.py once a
-# semester finishes — see term_folder_name() there for the matching convention.
-UNIVERSITY_ROOT = str(Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs" / "Personal" / "University")
-OUTPUT_DIR = None  # resolved at runtime in scan_and_download() from TARGET_TERM_ID's actual term name
+CANVAS_URL = (os.environ.get("CANVAS_BASE_URL") or "").rstrip("/")
+if not CANVAS_URL:
+    sys.exit(
+        "✗ CANVAS_BASE_URL not set. Add your university's Canvas address to .env, "
+        "e.g.\n    CANVAS_BASE_URL=https://canvas.youruni.edu"
+    )
+BASE_URL = f"{CANVAS_URL}/api/v1"
+
+# Where files are saved: "<root>/<YYYY Sem N>/<course>/<week>/".
+# Point your Claude Cowork project at the course folders inside this root.
+UNIVERSITY_ROOT = os.path.expanduser(os.environ.get("CANVAS_OUTPUT_DIR") or "~/Canvas")
 
 ACCEPTED_EXTENSIONS = {
     ".pdf", ".pptx", ".ppt", ".key",
@@ -57,7 +61,9 @@ TRANSCRIBE_VIDEOS = True
 WHISPER_MODEL = "base"  # tiny/base/small = faster, medium/large = more accurate
 DELETE_VIDEO_AFTER_TRANSCRIBE = True  # keep only the transcript to save disk space
 
-TARGET_TERM_ID = 810
+# Optional: restrict to one Canvas term (see README for how to find yours).
+# Unset = every active course.
+TARGET_TERM_ID = int(os.environ["CANVAS_TERM_ID"]) if os.environ.get("CANVAS_TERM_ID") else None
 
 SKIP_COURSE_PATTERNS = [
     r"hub", r"portal", r"careers", r"employability",
@@ -149,7 +155,7 @@ class CanvasClient:
             # file inline even when the API download route is blocked.
             if course_id:
                 candidates.append(
-                    (f"https://canvas.sydney.edu.au/courses/{course_id}/files/{file_id}/download?download_frd=1",
+                    (f"{CANVAS_URL}/courses/{course_id}/files/{file_id}/download?download_frd=1",
                      True, {})
                 )
 
@@ -232,6 +238,10 @@ def transcribe_video(video_path):
         return False
 
 
+def warn(msg):
+    print(f"    ⚠ {msg}", file=sys.stderr)
+
+
 def sanitize(name):
     name = re.sub(r'[<>:"/\\|?*]', '_', name)
     name = re.sub(r'\s+', ' ', name).strip()
@@ -290,8 +300,7 @@ def course_folder_name(course):
 
 def term_folder_name(course):
     """Normalize whatever Canvas calls the term into 'YYYY Sem N' / 'YYYY Intensive Month' /
-    'YYYY PASS' / 'YYYY Sem N Exchange' — the same convention used by
-    canvas_archive_downloader.py, so past-term folders line up automatically."""
+    'YYYY PASS' / 'YYYY Sem N Exchange', so every term gets a consistent folder name."""
     code = (course.get("course_code") or "")
     name = (course.get("name") or "")
     term = course.get("term") or {}
@@ -353,8 +362,8 @@ def extract_file_links_from_html(html, client, course_id):
                         "verifier": file_verifier(info),
                         "lock_reason": file_lock_reason(info),
                     })
-            except Exception:
-                pass
+            except Exception as e:
+                warn(f"could not read file {file_id}: {e}")
 
     # 2. Canvas files via href links
     for a in soup.find_all("a", href=True):
@@ -378,8 +387,8 @@ def extract_file_links_from_html(html, client, course_id):
                         "verifier": file_verifier(info),
                         "lock_reason": file_lock_reason(info),
                     })
-            except Exception:
-                pass
+            except Exception as e:
+                warn(f"could not read file {file_id}: {e}")
             continue
 
         # 3. External direct PDF/file links
@@ -424,8 +433,8 @@ def extract_file_links_from_html(html, client, course_id):
                         "verifier": file_verifier(info),
                         "lock_reason": file_lock_reason(info),
                     })
-            except Exception:
-                pass
+            except Exception as e:
+                warn(f"could not read file {file_id}: {e}")
 
     return found
 
@@ -511,9 +520,8 @@ def scan_and_download(client):
     if not courses:
         sys.exit("No matching courses found.")
 
-    # Resolve the flat, current-semester output folder from the actual term name
-    # (e.g. "2026 Sem 2") instead of a hardcoded path that needs manual editing.
-    output_dir = Path(UNIVERSITY_ROOT) / term_folder_name(courses[0])
+    # Name the output folder from the real term (e.g. "2026 Sem 2").
+        output_dir = Path(UNIVERSITY_ROOT) / term_folder_name(courses[0])
 
     print(f"\nFound {len(courses)} course(s) — saving to: {output_dir}")
     for c in courses:
@@ -544,10 +552,11 @@ def scan_and_download(client):
             if not items:
                 try:
                     items = client.get_all(f"/courses/{course_id}/modules/{module['id']}/items")
-                except Exception:
+                except Exception as e:
+                    warn(f"could not list items for module '{module['name']}': {e}")
                     continue
 
-            # Some units (e.g. INFS3040) nest every week as a Page *inside* one
+            # Some units (e.g. a "Weekly Content" module) nest every week as a Page *inside* one
             # umbrella module (like "Weekly Content") instead of one module per
             # week. So resolve the destination per-item: prefer a week/session/
             # topic pattern found in the Page's own title, and only fall back
@@ -578,8 +587,8 @@ def scan_and_download(client):
                                 "verifier": file_verifier(info),
                                 "lock_reason": file_lock_reason(info),
                             })
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        warn(f"skipped file item '{item.get('title')}': {e}")
                 elif item_type == "Page":
                     page_url = item.get("url")
                     if not page_url:
@@ -591,8 +600,8 @@ def scan_and_download(client):
                             found = extract_file_links_from_html(body, client, course_id)
                             if found:
                                 files_by_folder.setdefault(item_folder, []).extend(found)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        warn(f"skipped page '{item.get('title')}': {e}")
 
             for folder_name, files_this_folder in files_by_folder.items():
                 download_files(client, files_this_folder, folder / folder_name, stats)
@@ -602,7 +611,8 @@ def scan_and_download(client):
         assignments_dir = folder / "Assessments"
         try:
             assignments = client.get_all(f"/courses/{course_id}/assignments", params={"per_page": 50})
-        except Exception:
+        except Exception as e:
+            warn(f"could not fetch assignments: {e}")
             assignments = []
 
         assignment_files = []
