@@ -1,31 +1,26 @@
-# Study assistant template
+# Study assistant: what the instructions do
 
-Copy-paste instructions that turn a Claude project into a study assistant for one unit. Pair it with the Canvas downloader in this repo, which fills the unit folder with slides, tutorials and readings.
+[PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md) is the text you paste into a Claude project's instructions box. Setup steps are in the [README](README.md). This page explains what each part does so you can change it.
 
-## How to set it up (about 5 minutes)
-
-1. Run `canvas_downloader.py` (see the main README). You get one folder per subject with `Week 01 ...`, `Week 02 ...` subfolders.
-2. In Claude Cowork, create **one project per subject** and point it at that subject's folder.
-3. Open the project's **Set project instructions** box and paste in [PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md).
-4. Replace the three placeholders in the first line: `[UNIT CODE]`, `[UNIT NAME]`, `[YOUR UNIVERSITY]`.
-5. Start **one chat per week**.
-
-## Using it
-
-| You say | Claude does |
+| Section | Effect |
 |:--|:--|
-| *(first chat in the project)* | Builds `_notes/semester-overview.md`: every due date, quiz, weighting and weekly topic, plus any clashes |
-| `do this week` or `week 5` | Reads that week's folder and writes `_notes/week-05.md`: core concepts, key terms, a plain-English example, links to earlier weeks, what's due soon, then 5 MCQs with hidden answers |
-| `exam prep` | Reads all your notes and writes `_notes/exam-prep.md`: topic map, 5 likely exam themes, 3 questions each, and a flag on any weeks with thin notes |
+| **My constraints** | Fixes the note length (two handwritten A4 pages), the learning style (examples and plain English) and the rule that Claude flags deadlines on its own |
+| **Semester overview** | Runs automatically in the first chat and builds a table of due dates, quizzes, weightings and weekly topics, with any clashes flagged |
+| **Weekly workflow** | `do this week` or `week 5` reads that week's folder and writes `_notes/week-05.md` in a fixed structure, ending with 5 MCQs and hidden answers |
+| **Exam prep** | `exam prep` reads every note and builds a topic map, 5 likely themes, 3 questions per theme, and flags thin weeks |
 
-## Make it yours
+## Good habits
+- **One chat per week.** Name it "Week 5" so you can find it later.
+- **Run the downloader first**, so the week's files are in the folder before you ask.
+- **Handwrite the notes**, then try the MCQs without looking at the answers.
+- **Ask follow-ups in the same chat** ("explain framework X with a different example", "quiz me harder").
+- **Check dates and weightings** against the official unit outline.
 
-- **Note length:** the 600-800 words is sized to two handwritten A4 pages. Change it to suit.
-- **Learning style:** edit the "I learn better from..." line (for example, ask for diagrams, analogies or worked problems).
-- **Quiz format:** swap "5 MCQs" for short-answer questions or flashcards.
+## Ideas to extend it
+- Add a rule: "After each week, list 3 things I should ask my tutor."
+- Add an assessment helper: "When I say `assignment`, read the brief and rubric and make a plan with milestones working back from the due date."
+- Swap the MCQs for flashcards or short-answer questions.
+- Add lecture transcripts (turn on `TRANSCRIBE_VIDEOS`) so Claude can use what was said, not only the slides.
 
-## Tips
-
-- Keep the notes short and handwrite them. The writing is where most of the remembering happens.
-- Check anything important (due dates, weightings) against the official unit outline. Claude can misread a slide.
-- Don't submit AI-written text as your own work. Check your university's AI policy.
+## Limits
+Claude only knows what's in the folder. Scanned images and some video-only content may not be readable. If a week's notes look thin, check the folder for missing files.
