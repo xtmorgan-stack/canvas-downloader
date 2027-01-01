@@ -1,79 +1,84 @@
 # Canvas Downloader
 
-Four subjects, forty Canvas pages, one command.
+A Python script that downloads course materials from a Canvas LMS site into a tidy folder structure: one folder per subject, one subfolder per week.
 
-It pulls every slide, tutorial, reading and lecture recording out of Canvas into organised subject and week folders. A Claude Cowork project linked to those folders turns each week into notes when you ask. You authenticate once with an API token, so there's no Okta Verify push on every run.
+It scans:
+
+- **Modules**: files and pages (including PDFs/slides linked inside pages)
+- **Assignments tab**: files linked from assignment descriptions
+- **External PDF links** found in pages
+- **Lecture recordings**: optionally transcribed to `.txt` with local [Whisper](https://github.com/openai/whisper)
+
+Output looks like this:
 
 ```
-Canvas ──▶ canvas_downloader.py ──▶  ~/Canvas/2026 Sem 2/
-                                       ABCD1234 - Unit Name/
-                                         Week 01 - Intro/
-                                         Week 02 - .../
-                                         Assessments/
-                                                 │
-                              Claude Cowork project (linked once per subject)
-                                                 │
-                       "Week 5 notes"  ──▶  _notes/week-05.md   (≈700 words + 5 MCQs)
-                       "exam prep"     ──▶  _notes/exam-prep.md
+2026 Sem 2/
+  ABCD1234 - Some Unit/
+    Week 01 - Introduction/
+    Week 02 - .../
+    Assessments/
 ```
+
+## Setup
+
+1. Install Python 3 and the dependencies:
+
+   ```bash
+   pip3 install -r requirements.txt
+   ```
+
+2. Create a Canvas API token: Canvas → Account → Settings → **New Access Token**.
+   You log in (and do 2FA) once to create it. After that the script uses the token, so there's no login prompt on each run.
+
+3. Copy `.env.example` to `.env` and fill it in:
+
+   ```
+   CANVAS_API_TOKEN=your_token_here
+   CANVAS_BASE_URL=https://canvas.youruni.edu
+   ```
+
+   `.env` is git-ignored. **Never commit your token.** Some universities restrict tokens, so check yours allows them.
+
+4. Optional settings in `.env`:
+   - `CANVAS_TERM_ID`: limit to one term. Leave it out for all active courses. To find yours, open `https://canvas.youruni.edu/api/v1/courses?include[]=term` while logged in and look for `enrollment_term_id`.
+   - `CANVAS_OUTPUT_DIR`: where files are saved (default `~/Canvas`).
+
+   `TRANSCRIBE_VIDEOS` and `SKIP_COURSE_PATTERNS` are constants at the top of `canvas_downloader.py`. Transcription needs `pip3 install openai-whisper`.
+
+5. Run it:
+
+   ```bash
+   python3 canvas_downloader.py
+   ```
+
+Already-downloaded files are skipped, so you can re-run it weekly to pick up new content. You can also schedule it (`cron` or launchd on a Mac) to run on its own.
 
 ## How it works
 
-- **One-time auth.** A personal Canvas API token in `.env`. You log in (and 2FA) once to create it, then the script talks to the REST API directly.
-- **Thorough discovery.** Walks each course's modules (files, pages, embedded links and iframes) and assignment descriptions, following Canvas's `Link`-header pagination so nothing is cut off at page one.
-- **Week routing that survives messy units.** The week folder comes from the module name or the page title (`Week`, `Session`, `Topic`, `Module N`), so units that nest every week inside one "Weekly Content" module still land in the right place.
-- **Downloads that don't give up on the first 404.** If a file's link is locked or stale, it retries up to five alternate Canvas routes (with and without the file verifier or auth header) and reports Canvas's own lock reason when a file is genuinely restricted.
-- **Idempotent.** Existing files are skipped, so a weekly re-run only fetches what's new.
-- **Local transcription (optional).** Lecture recordings become `.txt` via [Whisper](https://github.com/openai/whisper) running on your machine, and the video can be deleted afterwards.
-- **Failures are loud, not silent.** Anything it can't read is printed as a warning with the reason.
+- Follows Canvas's pagination, so long modules and course lists aren't cut off.
+- Picks the week folder from the module name or the page title (Week, Session, Topic, Module N), which handles units that put every week inside one "Weekly Content" module.
+- If a file's link is locked or stale, it retries up to five alternate Canvas download routes, and prints Canvas's own reason when a file really is restricted.
+- Anything it can't read is printed as a warning with the reason.
 
-## Quick start
+## Using it with Claude Cowork
 
-```bash
-git clone https://github.com/xtmorgan-stack/canvas-downloader.git
-cd canvas-downloader
-pip3 install -r requirements.txt
-cp .env.example .env      # then fill it in
-python3 canvas_downloader.py
-```
+The folder layout is designed to map straight onto Claude Cowork:
 
-Create the token in Canvas under **Account → Settings → New Access Token**. Treat it like a password. If it ever leaks, delete it on the same page. Some universities restrict tokens, so check yours allows them.
+- **Each subject = one Cowork project.** Link the project to that subject's folder (e.g. `ABCD1234 - Some Unit/`). You only do this once, because the script writes new files into the same folder.
+- **Each week = one chat inside that project.** Start a new chat per week ("Week 05 - summarise the readings and quiz me"). This keeps context focused on that week while the project holds the full unit's materials.
 
-| `.env` setting | Meaning |
-|:--|:--|
-| `CANVAS_API_TOKEN` | **Required.** Your access token |
-| `CANVAS_BASE_URL` | **Required.** Your Canvas address, e.g. `https://canvas.youruni.edu` |
-| `CANVAS_TERM_ID` | Optional. Limit to one term. Leave unset for all active courses |
-| `CANVAS_OUTPUT_DIR` | Optional. Where files are saved (default `~/Canvas`) |
+Suggested weekly routine:
 
-To find your term ID, log in to Canvas and open `https://canvas.youruni.edu/api/v1/courses?include[]=term`. Each course lists its `enrollment_term_id`.
+1. Run `python3 canvas_downloader.py` to pull the latest files.
+2. Open the subject's project in Cowork.
+3. Start a new chat called "Week N" and ask for summaries, flashcards, practice questions, or help drafting against the assessment brief.
 
-`TRANSCRIBE_VIDEOS`, `SKIP_COURSE_PATTERNS` and the accepted file types are plain constants at the top of the script. Transcription needs `pip3 install openai-whisper`.
+Lecture recordings are transcribed to `.txt` (when `TRANSCRIBE_VIDEOS = True`), so Claude can read them too.
 
-For fully hands-off use, schedule the command weekly (`cron` or launchd on a Mac). Test it by hand first, and keep the machine awake and online at the scheduled time.
+If you want the project to write weekly notes for you, paste [PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md) into the project's instructions. [STUDY_ASSISTANT.md](STUDY_ASSISTANT.md) explains what each part does.
 
-## The Claude side
+## Notes
 
-1. In the Claude desktop app, create a project per subject and link it to that subject's folder. This is a one-off. The downloader writes into the same folder, so new files appear automatically.
-2. Paste [PROJECT_INSTRUCTIONS.md](PROJECT_INSTRUCTIONS.md) into the project's instructions and fill in the three placeholders.
-3. Weekly: run the script, open a chat called "Week N", say `do this week`. Before exams, say `exam prep`.
-
-[STUDY_ASSISTANT.md](STUDY_ASSISTANT.md) explains each part of the instructions and how to tweak them. Menu names in the app change over time, but the goal stays the same: a project that can see the folder and carries those instructions.
-
-## Troubleshooting
-
-| Problem | Fix |
-|:--|:--|
-| `CANVAS_API_TOKEN` or `CANVAS_BASE_URL` not set | `.env` must sit next to the script with both values |
-| Authentication failed | Token expired or wrong. Create a new one |
-| `No matching courses found` | Wrong `CANVAS_TERM_ID`. Unset it to see everything |
-| A file shows 🔒 or fails | Your instructor has locked it. Download it manually |
-| `pip3` says "externally managed" | `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`, then run with `.venv/bin/python` |
-
-## Responsible use
-
-- It uses the official Canvas API with your own token and only reaches what your account can already see.
-- Check your university's rules on automated tools and generative AI. This is for studying, not for handing in. Submitting AI-written work as your own is the one way this goes badly.
-- Claude can misread slides or dates. Verify deadlines, weightings and marking criteria against the unit outline.
-
-MIT licensed. Not affiliated with Instructure or any university.
+- Uses the official Canvas REST API with your own token; it only accesses what your account can already see.
+- Check your university's acceptable-use and generative AI policies before using automated tools. This is for studying, not for handing in AI-written work.
+- MIT licensed. Not affiliated with Instructure or any university.
