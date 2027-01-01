@@ -1,8 +1,6 @@
 # Canvas Downloader
 
-Hands-off study automation. Canvas files land in organised subject and week folders, and you can point Claude Cowork at them to get notes, summaries and practice questions without digging through loose files.
-
-I built this because every subject on Canvas was set up differently. Some use modules, some use pages, some just upload a PDF, some attach readings, and they all get updated at different times of the week. Add Okta Verify logins on top and it was a mess. So now one script pulls everything into one tidy structure.
+I built this pipeline because every subject on Canvas was set up differently. Some use modules, some use pages, some just upload a PDF, some attach readings and they all get updated at different times of the week. Add Okta Verify logins on top and it's clearly not the best use of time. So now one script pulls everything into one tidy structure and you can query the subject content through Claude Cowork to help with weekly notes, assignments, revision etc.
 
 ## What it grabs
 
